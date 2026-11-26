@@ -60,6 +60,10 @@ jobs:
       - name: Sync library
         env:
           GH_TOKEN: ${{ secrets.SCHEMA_SYNC_PAT }}
+          DISPATCH_REF: ${{ github.event.client_payload.ref }}
+          DISPATCH_REPO: ${{ github.event.client_payload.repo }}
+          DISPATCH_BEFORE: ${{ github.event.client_payload.before_sha }}
+          DISPATCH_AFTER: ${{ github.event.client_payload.after_sha }}
           LIB_REPO: ${{ matrix.lib.repo }}
           BASE_BRANCH: ${{ matrix.lib.base_branch }}
           SCHEMA_PATH: ${{ matrix.lib.schema_path }}

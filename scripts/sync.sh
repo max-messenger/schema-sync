@@ -38,8 +38,11 @@ bash -c "$TEST"
 bash -c "$LINT"
 body=$(mktemp)
 {
+  if [[ -n "${DISPATCH_REF:-}" ]]; then
+    printf '## Dispatch\n\n- Repository: %s\n- Ref: %s\n- Before: %s\n- After: %s\n\n' "${DISPATCH_REPO:-}" "$DISPATCH_REF" "${DISPATCH_BEFORE:-}" "${DISPATCH_AFTER:-}"
+  fi
   echo '## Schema commits'
-  git -C "$root/schema" log --reverse --format='- [%h](https://github.com/max-messenger/api-schema/commit/%H) %s' "$cursor..$head" -- schema.yaml
+  git -C "$root/schema" log --reverse --format='- [%h](https://github.com/max-messenger/api-schema/commit/%H) %s' "$cursor..$head"
   printf '\n## Changed schema paths\n\n```\n'
   git -C "$root/schema" diff --name-only "$cursor" "$head" -- schema.yaml
   printf '\n```\n\n## Library changes\n\n```\n'
