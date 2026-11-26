@@ -15,9 +15,11 @@ on:
         options: [test, production]
 env:
   ANTHROPIC_BASE_URL: https://ai-proxy.vk.team
-  ANTHROPIC_MODEL: claude-sonnet-5-5
+  AGENT_MODELS: claude-sonnet-5-5,gpt-6.2-sol
+  SUMMARY_MODELS: gpt-6.2-sol,claude-sonnet-5-5
   AGENT_MAX_TURNS: 40
-  AGENT_TIMEOUT_MINUTES: 30
+  AGENT_TIMEOUT_SECONDS: 1800
+  SUMMARY_TIMEOUT_SECONDS: 180
 permissions:
   contents: read
 jobs:
@@ -63,7 +65,13 @@ jobs:
           fetch-depth: 0
           path: schema
       - name: Install Claude Code
+        continue-on-error: true
         run: npm i -g @anthropic-ai/claude-code
+      - name: Install OpenAPI comparison tool
+        continue-on-error: true
+        run: |
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          go install github.com/oasdiff/oasdiff@v1.11.7
       - name: Sync library
         env:
           GH_TOKEN: ${{ secrets.SCHEMA_SYNC_PAT }}
