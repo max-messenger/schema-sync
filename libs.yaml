@@ -1,5 +1,6 @@
 libs:
   - name: go
+    instructions: go
     repo: max-messenger/max-bot-api-client-go
     base_branch: v2
     schema_path: schema.yaml

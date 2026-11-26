@@ -13,6 +13,11 @@ on:
         default: test
         type: choice
         options: [test, production]
+env:
+  ANTHROPIC_BASE_URL: https://ai-proxy.vk.team
+  ANTHROPIC_MODEL: claude-sonnet-5-5
+  AGENT_MAX_TURNS: 40
+  AGENT_TIMEOUT_MINUTES: 30
 permissions:
   contents: read
 jobs:
@@ -57,9 +62,13 @@ jobs:
           token: ${{ secrets.SCHEMA_SYNC_PAT }}
           fetch-depth: 0
           path: schema
+      - name: Install Claude Code
+        run: npm i -g @anthropic-ai/claude-code
       - name: Sync library
         env:
           GH_TOKEN: ${{ secrets.SCHEMA_SYNC_PAT }}
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ANTHROPIC_AUTH_TOKEN }}
+          INSTRUCTIONS: ${{ matrix.lib.instructions }}
           DISPATCH_REF: ${{ github.event.client_payload.ref }}
           DISPATCH_REPO: ${{ github.event.client_payload.repo }}
           DISPATCH_BEFORE: ${{ github.event.client_payload.before_sha }}
