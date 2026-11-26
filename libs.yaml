@@ -1,0 +1,17 @@
+libs:
+  - name: go
+    repo: max-messenger/max-bot-api-client-go
+    base_branch: v2
+    schema_path: schema.yaml
+    setup: go mod download
+    build: go build ./...
+    test: go test ./...
+    lint: go vet ./...
+  - name: ts
+    repo: max-messenger/max-bot-api-client-ts
+    base_branch: main
+    schema_path: ''
+    setup: npm ci
+    build: npm run build
+    test: npm test
+    lint: npm run lint

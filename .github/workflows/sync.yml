@@ -1,0 +1,71 @@
+name: Sync schema
+on:
+  repository_dispatch:
+    types: [schema-changed]
+  workflow_dispatch:
+    inputs:
+      library:
+        description: Library name, or all
+        default: all
+        type: string
+      mode:
+        description: Run mode
+        default: test
+        type: choice
+        options: [test, production]
+permissions:
+  contents: read
+jobs:
+  matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      libraries: ${{ steps.matrix.outputs.libraries }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: matrix
+        env:
+          LIBRARY: ${{ inputs.library || 'all' }}
+        run: |
+          libs=$(yq -o=json -I=0 '.libs' libs.yaml | jq -c --arg name "$LIBRARY" '[.[] | select($name == "all" or .name == $name)]')
+          test "$(jq length <<< "$libs")" -gt 0
+          echo "libraries=$libs" >> "$GITHUB_OUTPUT"
+  sync:
+    needs: matrix
+    strategy:
+      fail-fast: false
+      matrix:
+        lib: ${{ fromJSON(needs.matrix.outputs.libraries) }}
+    concurrency:
+      group: schema-sync-${{ matrix.lib.name }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: engine
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/checkout@v4
+        with:
+          repository: max-messenger/api-schema
+          ref: ${{ github.event_name == 'workflow_dispatch' && (inputs.mode == 'production' && 'main' || 'schema-sync-test') || github.event.client_payload.ref }}
+          token: ${{ secrets.SCHEMA_SYNC_PAT }}
+          fetch-depth: 0
+          path: schema
+      - name: Sync library
+        env:
+          GH_TOKEN: ${{ secrets.SCHEMA_SYNC_PAT }}
+          LIB_REPO: ${{ matrix.lib.repo }}
+          BASE_BRANCH: ${{ matrix.lib.base_branch }}
+          SCHEMA_PATH: ${{ matrix.lib.schema_path }}
+          SETUP: ${{ matrix.lib.setup }}
+          BUILD: ${{ matrix.lib.build }}
+          TEST: ${{ matrix.lib.test }}
+          LINT: ${{ matrix.lib.lint }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || ((github.event.client_payload.ref == 'main' || github.event.client_payload.ref == 'refs/heads/main') && 'production' || 'test') }}
+        run: bash engine/scripts/sync.sh
