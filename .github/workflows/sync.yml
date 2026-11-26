@@ -72,6 +72,7 @@ jobs:
           ANTHROPIC_AUTH_TOKEN: ${{ secrets.ANTHROPIC_AUTH_TOKEN }}
         run: python3 engine/scripts/test-probe.py
       - name: Install OpenAPI comparison tool
+        if: ${{ false }}
         continue-on-error: true
         run: |
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
