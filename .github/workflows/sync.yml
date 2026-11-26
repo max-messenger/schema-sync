@@ -67,12 +67,17 @@ jobs:
       - name: Install Claude Code
         continue-on-error: true
         run: npm i -g @anthropic-ai/claude-code
+      - name: Probe model connectivity (test only)
+        env:
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.ANTHROPIC_AUTH_TOKEN }}
+        run: python3 engine/scripts/test-probe.py
       - name: Install OpenAPI comparison tool
         continue-on-error: true
         run: |
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           go install github.com/oasdiff/oasdiff@v1.11.7
       - name: Sync library
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ secrets.SCHEMA_SYNC_PAT }}
           ANTHROPIC_AUTH_TOKEN: ${{ secrets.ANTHROPIC_AUTH_TOKEN }}
